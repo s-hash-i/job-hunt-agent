@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Hunt Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161b25;
+    --surface2: #1e2535;
+    --border: #252d3d;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --accent: #3b82f6;
+    --accent-dim: #1d4ed8;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --red: #ef4444;
+    --orange: #f97316;
+    --purple: #a855f7;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Layout */
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.3px;
+  }
+
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .last-scan {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .pulse {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    gap: 0;
+    flex-shrink: 0;
+  }
+
+  .stat {
+    padding: 12px 24px 12px 0;
+    margin-right: 24px;
+    border-right: 1px solid var(--border);
+  }
+
+  .stat:last-child { border-right: none; }
+
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    font-family: var(--mono);
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-top: 3px;
+  }
+
+  /* Filter bar */
+  .filter-bar {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  .mode-pills {
+    display: flex;
+    gap: 6px;
+    background: var(--surface);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .mode-pill {
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  .mode-pill.active {
+    background: var(--accent);
+    color: white;
+  }
+
+  .mode-pill.soon {
+    opacity: 0.4;
+    cursor: not-allowed;
+    font-size: 11px;
+  }
+
+  .filter-sep { color: var(--border); margin: 0 4px; }
+
+  .filter-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--accent);
+  }
+
+  .filter-spacer { flex: 1; }
+
+  .search-input {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-family: var(--sans);
+    width: 200px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .btn-trigger {
+    padding: 5px 14px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn-trigger:hover { background: var(--accent-dim); }
+  .btn-trigger:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Main content */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* Job list */
+  .job-list {
+    width: 420px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    background: var(--bg);
+  }
+
+  .list-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .job-card {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .job-card:hover { background: var(--surface); }
+  .job-card.selected { background: var(--surface2); border-left: 2px solid var(--accent); }
+
+  .job-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .job-title {
+    font-weight: 600;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .score-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .score-high { background: rgba(34,197,94,0.15); color: var(--green); }
+  .score-mid { background: rgba(234,179,8,0.15); color: var(--yellow); }
+  .score-low { background: rgba(100,116,139,0.12); color: var(--muted); }
+
+  .job-company {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .job-tags {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .tag-source { background: rgba(59,130,246,0.12); color: #60a5fa; }
+  .tag-exempt { background: rgba(168,85,247,0.12); color: #c084fc; }
+  .tag-remote { background: rgba(34,197,94,0.10); color: #86efac; }
+  .tag-new { background: rgba(59,130,246,0.12); color: #60a5fa; }
+  .tag-applied { background: rgba(34,197,94,0.12); color: var(--green); }
+  .tag-saved { background: rgba(234,179,8,0.12); color: var(--yellow); }
+  .tag-skipped { background: rgba(100,116,139,0.10); color: var(--muted); }
+
+  .job-time {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-top: 6px;
+  }
+
+  /* Detail pane */
+  .detail-pane {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+  }
+
+  .detail-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--muted);
+    gap: 8px;
+  }
+
+  .detail-empty-icon { font-size: 32px; opacity: 0.4; }
+  .detail-empty-text { font-size: 14px; }
+
+  .detail-header {
+    margin-bottom: 20px;
+  }
+
+  .detail-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 6px;
+    line-height: 1.2;
+  }
+
+  .detail-company {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .detail-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 7px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent-dim); }
+  .btn-success { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .btn-success:hover { background: rgba(34,197,94,0.25); }
+  .btn-ghost { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+  .btn-danger { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+  /* Sections */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .section-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .section-body {
+    padding: 16px;
+  }
+
+  /* Match reasons */
+  .reasons-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .reason-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .reason-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* Score bar */
+  .score-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .score-number {
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .score-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .score-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+
+  /* Resume section */
+  .resume-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: #94a3b8;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .copy-btn {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 5px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { color: var(--text); }
+
+  /* Notes */
+  .notes-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    resize: vertical;
+    min-height: 80px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .notes-input:focus { border-color: var(--accent); }
+
+  .save-notes-btn {
+    margin-top: 8px;
+    padding: 5px 14px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .save-notes-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  /* Loading / empty */
+  .loading {
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .empty-list {
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .empty-list h3 { margin-bottom: 8px; font-size: 14px; color: var(--text); }
+  .empty-list p { font-size: 12px; line-height: 1.6; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 13px;
+    color: var(--text);
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.2s;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🎯</div>
+      Job Hunt Agent
+    </div>
+    <div class="header-right">
+      <span class="last-scan">
+        <span class="pulse"></span>
+        <span id="last-scan-time">Checking...</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- Stats bar -->
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="stat-value" id="stat-today">—</div>
+      <div class="stat-label">Found Today</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-new">—</div>
+      <div class="stat-label">To Review</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-applied">—</div>
+      <div class="stat-label">Applied</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-total">—</div>
+      <div class="stat-label">Total Found</div>
+    </div>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <span class="filter-label">Mode</span>
+    <div class="mode-pills">
+      <button class="mode-pill active" data-mode="cap_exempt" onclick="setMode('cap_exempt')">Cap-Exempt H-1B</button>
+      <button class="mode-pill soon" title="Coming soon" disabled>All Jobs</button>
+      <button class="mode-pill soon" title="Coming soon" disabled>+ Custom</button>
+    </div>
+
+    <span class="filter-sep">|</span>
+
+    <button class="filter-btn active" onclick="setStatusFilter('new')" id="btn-new">New</button>
+    <button class="filter-btn" onclick="setStatusFilter('saved')" id="btn-saved">Saved</button>
+    <button class="filter-btn" onclick="setStatusFilter('applied')" id="btn-applied">Applied</button>
+    <button class="filter-btn" onclick="setStatusFilter('skipped')" id="btn-skipped">Skipped</button>
+    <button class="filter-btn" onclick="setStatusFilter('')" id="btn-all">All</button>
+
+    <span class="filter-sep">|</span>
+
+    <button class="filter-btn" onclick="setDateFilter('today')" id="btn-today">Today</button>
+    <button class="filter-btn" onclick="setDateFilter('')" id="btn-alltime">All Time</button>
+
+    <div class="filter-spacer"></div>
+
+    <input class="search-input" id="search-input" placeholder="Search jobs..." oninput="onSearch()" />
+    <button class="btn-trigger" id="trigger-btn" onclick="triggerSearch()">⟳ Scan Now</button>
+  </div>
+
+  <!-- Main content -->
+  <div class="main">
+
+    <!-- Job list -->
+    <div class="job-list">
+      <div class="list-header">
+        <span id="list-count">Loading...</span>
+        <span style="color: var(--muted); font-size: 11px;">Sorted by match score</span>
+      </div>
+      <div id="job-list-body"></div>
+    </div>
+
+    <!-- Detail pane -->
+    <div class="detail-pane" id="detail-pane">
+      <div class="detail-empty">
+        <div class="detail-empty-icon">📋</div>
+        <div class="detail-empty-text">Select a job to see details</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let allJobs = [];
+  let selectedJobId = null;
+  let statusFilter = 'new';
+  let dateFilter = 'today';
+  let searchMode = 'cap_exempt';
+  let searchQuery = '';
+
+  // ─── Init ───────────────────────────────────────────────
+  async function init() {
+    await Promise.all([loadStats(), loadJobs()]);
+    setInterval(() => { loadStats(); loadJobs(); }, 60000);
+    updateLastScan();
+    setInterval(updateLastScan, 30000);
+  }
+
+  function updateLastScan() {
+    const el = document.getElementById('last-scan-time');
+    el.textContent = `Last scan: ${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
+  }
+
+  // ─── Data loading ────────────────────────────────────────
+  async function loadStats() {
+    try {
+      const r = await fetch('/api/jobs/stats');
+      const s = await r.json();
+      document.getElementById('stat-today').textContent = s.today ?? '—';
+      document.getElementById('stat-new').textContent = s.new ?? '—';
+      document.getElementById('stat-applied').textContent = s.applied ?? '—';
+      document.getElementById('stat-total').textContent = s.total ?? '—';
+    } catch(e) { console.error('Stats load failed', e); }
+  }
+
+  async function loadJobs() {
+    const params = new URLSearchParams();
+    params.set('search_mode', searchMode);
+    if (statusFilter) params.set('status', statusFilter);
+    if (dateFilter === 'today') {
+      params.set('date', new Date().toISOString().slice(0, 10));
+    }
+
+    try {
+      const r = await fetch(`/api/jobs?${params}`);
+      allJobs = await r.json();
+      renderList();
+    } catch(e) {
+      document.getElementById('job-list-body').innerHTML = '<div class="loading">Failed to load jobs</div>';
+    }
+  }
+
+  // ─── Rendering ───────────────────────────────────────────
+  function filteredJobs() {
+    if (!searchQuery) return allJobs;
+    const q = searchQuery.toLowerCase();
+    return allJobs.filter(j =>
+      j.title.toLowerCase().includes(q) ||
+      j.company.toLowerCase().includes(q) ||
+      (j.location || '').toLowerCase().includes(q)
+    );
+  }
+
+  function renderList() {
+    const jobs = filteredJobs();
+    const body = document.getElementById('job-list-body');
+    const count = document.getElementById('list-count');
+    count.textContent = `${jobs.length} job${jobs.length !== 1 ? 's' : ''}`;
+
+    if (jobs.length === 0) {
+      body.innerHTML = `
+        <div class="empty-list">
+          <h3>No jobs found</h3>
+          <p>Try clicking "Scan Now" to run a fresh search,<br>or adjust your filters above.</p>
+        </div>`;
+      return;
+    }
+
+    body.innerHTML = jobs.map(j => `
+      <div class="job-card ${j.id === selectedJobId ? 'selected' : ''}"
+           onclick="selectJob(${j.id})">
+        <div class="job-card-top">
+          <div class="job-title">${esc(j.title)}</div>
+          <div class="score-badge ${scoreClass(j.match_score)}">${j.match_score}%</div>
+        </div>
+        <div class="job-company">${esc(j.company)} · ${esc(j.location || 'Location TBD')}</div>
+        <div class="job-tags">
+          <span class="tag tag-source">${esc(j.source)}</span>
+          ${j.is_cap_exempt ? '<span class="tag tag-exempt">Cap-Exempt</span>' : ''}
+          ${(j.location||'').toLowerCase().includes('remote') ? '<span class="tag tag-remote">Remote</span>' : ''}
+          <span class="tag tag-${j.status}">${j.status}</span>
+        </div>
+        <div class="job-time">${timeAgo(j.found_at)}</div>
+      </div>
+    `).join('');
+  }
+
+  async function selectJob(id) {
+    selectedJobId = id;
+    renderList();
+
+    try {
+      const r = await fetch(`/api/jobs/${id}`);
+      const job = await r.json();
+      renderDetail(job);
+    } catch(e) {
+      document.getElementById('detail-pane').innerHTML = '<div class="loading">Failed to load job details</div>';
+    }
+  }
+
+  function renderDetail(job) {
+    const scoreColor = job.match_score >= 80 ? 'var(--green)' : job.match_score >= 60 ? 'var(--yellow)' : 'var(--muted)';
+    const reasons = Array.isArray(job.match_reasons) ? job.match_reasons : [];
+
+    document.getElementById('detail-pane').innerHTML = `
+      <div class="detail-header">
+        <div class="detail-title">${esc(job.title)}</div>
+        <div class="detail-company">${esc(job.company)}</div>
+        <div class="detail-meta">
+          <span class="tag tag-source">${esc(job.source)}</span>
+          ${job.is_cap_exempt ? '<span class="tag tag-exempt">Cap-Exempt H-1B</span>' : ''}
+          ${(job.location||'').toLowerCase().includes('remote') ? '<span class="tag tag-remote">Remote</span>' : ''}
+          <span class="tag tag-${job.status}">${job.status}</span>
+          ${job.location ? `<span class="tag" style="background:var(--surface2);color:var(--muted)">📍 ${esc(job.location)}</span>` : ''}
+        </div>
+        <div class="detail-actions">
+          <a href="${esc(job.apply_url)}" target="_blank" class="btn btn-primary">Apply Now ↗</a>
+          <button class="btn btn-success" onclick="setStatus(${job.id}, 'applied')">✓ Mark Applied</button>
+          <button class="btn btn-ghost" onclick="setStatus(${job.id}, 'saved')">🔖 Save</button>
+          <button class="btn btn-danger" onclick="setStatus(${job.id}, 'skipped')">✕ Skip</button>
+        </div>
+      </div>
+
+      <!-- Match score -->
+      <div class="section">
+        <div class="section-header">Match Score</div>
+        <div class="section-body">
+          <div class="score-bar-wrap">
+            <div class="score-number" style="color:${scoreColor}">${job.match_score}</div>
+            <div style="flex:1">
+              <div class="score-bar">
+                <div class="score-fill" style="width:${job.match_score}%;background:${scoreColor}"></div>
+              </div>
+              <div class="reasons-list" style="margin-top:10px">
+                ${reasons.map(r => `
+                  <div class="reason-item">
+                    <div class="reason-dot"></div>
+                    <span>${esc(r)}</span>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tailored resume -->
+      <div class="section">
+        <div class="section-header">
+          Tailored Resume
+          ${job.tailored_resume ? `<button class="copy-btn" onclick="copyResume()">Copy</button>` : ''}
+        </div>
+        <div class="section-body">
+          ${job.tailored_resume
+            ? `<pre class="resume-text" id="resume-text">${esc(job.tailored_resume)}</pre>`
+            : `<p style="color:var(--muted);font-size:13px">
+                ${job.match_score >= 70
+                  ? 'Resume being generated... refresh in a moment.'
+                  : 'Resume tailoring runs for jobs with match score ≥ 70. This job scored ' + job.match_score + '.'}
+               </p>`
+          }
+        </div>
+      </div>
+
+      <!-- Job description -->
+      ${job.description ? `
+      <div class="section">
+        <div class="section-header">Job Description</div>
+        <div class="section-body">
+          <p style="font-size:13px;color:#94a3b8;line-height:1.7;white-space:pre-wrap">${esc(job.description)}</p>
+        </div>
+      </div>` : ''}
+
+      <!-- Notes -->
+      <div class="section">
+        <div class="section-header">Your Notes</div>
+        <div class="section-body">
+          <textarea class="notes-input" id="notes-input" placeholder="Add notes, contacts, interview prep...">${esc(job.notes || '')}</textarea>
+          <button class="save-notes-btn" onclick="saveNotes(${job.id})">Save notes</button>
+        </div>
+      </div>
+
+      <!-- Metadata -->
+      <div class="section">
+        <div class="section-header">Details</div>
+        <div class="section-body" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:3px">FOUND</div>
+            <div style="font-size:12px;font-family:var(--mono)">${formatDate(job.found_at)}</div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:3px">APPLIED</div>
+            <div style="font-size:12px;font-family:var(--mono)">${job.applied_at ? formatDate(job.applied_at) : '—'}</div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:3px">SOURCE</div>
+            <div style="font-size:12px">${esc(job.source)}</div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:3px">SEARCH MODE</div>
+            <div style="font-size:12px">${esc(job.search_mode)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ─── Actions ─────────────────────────────────────────────
+  async function setStatus(id, status) {
+    await fetch(`/api/jobs/${id}/status`, {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({status})
+    });
+    toast(`Marked as ${status}`);
+    await loadJobs();
+    await loadStats();
+    if (selectedJobId === id) selectJob(id);
+  }
+
+  async function saveNotes(id) {
+    const notes = document.getElementById('notes-input').value;
+    await fetch(`/api/jobs/${id}/notes`, {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({notes})
+    });
+    toast('Notes saved');
+  }
+
+  async function triggerSearch() {
+    const btn = document.getElementById('trigger-btn');
+    btn.disabled = true;
+    btn.textContent = 'Scanning...';
+    try {
+      await fetch('/api/jobs/trigger-search', {method: 'POST'});
+      toast('Search triggered — new jobs will appear shortly');
+      setTimeout(() => { loadJobs(); loadStats(); }, 8000);
+    } catch(e) {
+      toast('Failed to trigger search');
+    } finally {
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = '⟳ Scan Now';
+      }, 10000);
+    }
+  }
+
+  function copyResume() {
+    const text = document.getElementById('resume-text').textContent;
+    navigator.clipboard.writeText(text);
+    toast('Resume copied to clipboard');
+  }
+
+  // ─── Filters ─────────────────────────────────────────────
+  function setMode(mode) {
+    searchMode = mode;
+    document.querySelectorAll('.mode-pill').forEach(p => p.classList.toggle('active', p.dataset.mode === mode));
+    loadJobs();
+  }
+
+  function setStatusFilter(status) {
+    statusFilter = status;
+    ['new','saved','applied','skipped','all'].forEach(s => {
+      document.getElementById(`btn-${s}`)?.classList.toggle('active', s === (status || 'all'));
+    });
+    loadJobs();
+  }
+
+  function setDateFilter(filter) {
+    dateFilter = filter;
+    document.getElementById('btn-today').classList.toggle('active', filter === 'today');
+    document.getElementById('btn-alltime').classList.toggle('active', filter === '');
+    loadJobs();
+  }
+
+  function onSearch() {
+    searchQuery = document.getElementById('search-input').value;
+    renderList();
+  }
+
+  // ─── Helpers ─────────────────────────────────────────────
+  function scoreClass(score) {
+    if (score >= 75) return 'score-high';
+    if (score >= 55) return 'score-mid';
+    return 'score-low';
+  }
+
+  function esc(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function timeAgo(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + (dateStr.includes('Z') ? '' : 'Z'));
+    const diff = Math.floor((Date.now() - d) / 1000);
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff/3600)}h ago`;
+    return `${Math.floor(diff/86400)}d ago`;
+  }
+
+  function formatDate(dateStr) {
+    if (!dateStr) return '—';
+    return new Date(dateStr + (dateStr.includes('Z') ? '' : 'Z')).toLocaleString();
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  init();
+</script>
+</body>
+</html>
